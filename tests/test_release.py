@@ -19,6 +19,12 @@ class ReleaseConsistencyTests(unittest.TestCase):
         self.assertNotRegex(source, r"\d{4}\.\d{1,2}\.\d+")
         self.assertIn("async_get_integration", source)
 
+    def test_current_version_has_release_notes(self):
+        manifest = json.loads((ROOT / "custom_components/talento_smart_ble/manifest.json").read_text(encoding="utf-8"))
+        notes = ROOT / "release-notes" / f"v{manifest['version']}.md"
+        self.assertTrue(notes.is_file(), f"Add {notes.relative_to(ROOT)}")
+        self.assertGreater(len(notes.read_text(encoding="utf-8").strip()), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

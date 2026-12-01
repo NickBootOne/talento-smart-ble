@@ -8,7 +8,7 @@
 
 [Nederlandse handleiding](README.nl.md) · [Issues](https://github.com/NickBootOne/talento-smart-ble/issues) · [Releases](https://github.com/NickBootOne/talento-smart-ble/releases)
 
-Connect a **Grässlin talento smart C15** to Home Assistant through an ESPHome Bluetooth Proxy or a local Bluetooth adapter. Current version: **2026.12.1**.
+Connect a **Grässlin talento smart C15** to Home Assistant through an ESPHome Bluetooth Proxy or a local Bluetooth adapter. Current version: **2026.12.2**.
 
 ### Icon visibility in HACS
 
@@ -68,7 +68,7 @@ Manual installation: copy `custom_components/talento_smart_ble` into `/config/cu
 | Schedule | Number of programs and schedule attributes. |
 | Inspect GATT / Last GATT inspection | Manual service inspection and its historical result. |
 
-**FIX remains active until you restore AUTO.** The switch may display the relay state while AUTO is active, but operating it explicitly selects FIX mode. No automatic reversal is sent after a failed command. If readback fails after writing, the relay may already have changed: inspect the C15, refresh state and restore AUTO using the device or official app if necessary.
+**FIX remains active until you restore AUTO.** The switch may display the relay state while AUTO is active, but operating it explicitly selects FIX mode. No automatic reversal is sent after a failed command. The C15 can take a few seconds to report a new state, so after a command the state is read back up to 6 times, about one second apart; the command itself is written only once. If readback still fails after writing, the relay may already have changed: inspect the C15, refresh state and restore AUTO using the device or official app if necessary.
 
 State is refreshed approximately every 30 seconds while entities are loaded and polling is enabled in the integration's system options. Read failures make the live entities unavailable. A measurement also expires after approximately two minutes without a successful refresh. Normal reads retain the previous fresh value while waiting; switching invalidates it until readback succeeds.
 
@@ -106,7 +106,7 @@ Validation runs on relevant pushes and pull requests, weekly and on demand. HACS
 
 Run isolated tests: `python -m unittest discover -s tests -v`. These use fake Bluetooth/HA dependencies, not a full Home Assistant runtime. Hardware verification and runtime coverage are tracked in issues.
 
-Versions follow **YEAR.MONTH.RELEASE_NUMBER**, for example 2026.11.8. The final number is the release sequence within the month, not the day. Update the manifest and the README version lines (diagnostics read the manifest; a test checks the READMEs), validate, then push the matching tag (`v2026.11.8`). The release workflow tests and publishes a GitHub release. HACS detects releases periodically; automatic installation/restarting requires a separately configured local automation.
+Versions follow **YEAR.MONTH.RELEASE_NUMBER**, for example 2026.11.8. The final number is the release sequence within the month, not the day. Update the manifest and the README version lines (diagnostics read the manifest; a test checks the READMEs), validate, then push the matching tag (`v2026.11.8`). Write user-facing notes in `release-notes/v<version>.md`; they appear in the Home Assistant/HACS update dialog. The release workflow tests and publishes a GitHub release with those notes. HACS detects releases periodically; automatic installation/restarting requires a separately configured local automation.
 
 The code and original project icon are distributed under the [MIT License](LICENSE). Third-party dependencies retain their own licenses. Proprietary APKs, extracted assemblies and private diagnostic captures are not distributed in this repository.
 

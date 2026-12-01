@@ -5,7 +5,7 @@
 [![Controles](https://github.com/NickBootOne/talento-smart-ble/actions/workflows/check.yml/badge.svg?branch=main&event=push)](https://github.com/NickBootOne/talento-smart-ble/actions/workflows/check.yml)
 [![Release](https://github.com/NickBootOne/talento-smart-ble/actions/workflows/release.yml/badge.svg)](https://github.com/NickBootOne/talento-smart-ble/actions/workflows/release.yml)
 
-Home Assistant-integratie voor de Grässlin talento smart C15, via een ESPHome Bluetooth Proxy of lokale Bluetooth-adapter. Actuele versie: **2026.12.1**.
+Home Assistant-integratie voor de Grässlin talento smart C15, via een ESPHome Bluetooth Proxy of lokale Bluetooth-adapter. Actuele versie: **2026.12.2**.
 
 Het icoon in de README gebruikt een volledige openbare URL, zodat HACS het ook kan tonen. Het ontbrekende icoon in de HACS-lijst is een afzonderlijk, bekend probleem met het ophalen van lokale integratie-iconen: zie [HACS #5171](https://github.com/hacs/integration/issues/5171). De lokale iconen werken in Home Assistant; een update van deze integratie verandert de HACS-frontend niet. De beheerders melden een oplossing in de nieuwere Marketplace-frontend, afhankelijk van jouw HA-/frontendversie.
 
@@ -16,7 +16,7 @@ Het eigen integratie-icoon wordt meegeleverd in de lokale brand-map (ondersteund
 - Relaisstatus en modus van kanaal 1 uitlezen, circa elke 30 seconden.
 - Relais bedienen met FIX AAN en FIX UIT.
 - AUTO herstellen zodat het bestaande tijdprogramma weer de schakelingen bepaalt.
-- Iedere schakelopdracht teruglezen en controleren.
+- Iedere schakelopdracht teruglezen en controleren. De C15 meldt een nieuwe stand soms pas na enkele seconden; daarom wordt tot 6 keer teruggelezen, met circa één seconde ertussen. De opdracht zelf wordt maar één keer verstuurd.
 - GATT-inspectie en downloadbare diagnostiek.
 - Opgeslagen programmering ophalen en programmanamen, weekdagen, tijden en datumperiodes bekijken.
 

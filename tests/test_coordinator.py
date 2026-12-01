@@ -47,7 +47,14 @@ modules["homeassistant.helpers.event"].async_call_later = Mock(return_value=Mock
 modules["homeassistant.util"].dt = modules["homeassistant.util.dt"]
 modules["homeassistant.util.dt"].utcnow = lambda: datetime.now(timezone.utc)
 modules["bleak.exc"].BleakError = RuntimeError
-modules[f"{PACKAGE}.transport"].StatusReadError = type("StatusReadError", (Exception,), {})
+class FakeStatusReadError(Exception):
+    def __init__(self, stage, reason, raw_hex=None):
+        super().__init__(reason)
+        self.stage, self.reason, self.raw_hex = stage, reason, raw_hex
+        self.command_may_have_applied = False
+
+
+modules[f"{PACKAGE}.transport"].StatusReadError = FakeStatusReadError
 modules[f"{PACKAGE}.transport"].async_inspect_device = AsyncMock()
 modules[f"{PACKAGE}.transport"].async_read_channel_status = AsyncMock()
 with patch.dict(sys.modules, modules):
@@ -106,3 +113,32 @@ class CoordinatorTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(coordinator_module, "monotonic", return_value=110), patch.object(coordinator_module.dt_util, "utcnow", return_value=datetime(2099, 1, 1, tzinfo=timezone.utc)):
             self.assertTrue(coordinator.fresh)
             self.assertEqual(coordinator.measurement_age_seconds, 10)
+
+
+class CommandTests(unittest.IsolatedAsyncioTestCase):
+    def make_coordinator(self):
+        entry = SimpleNamespace(async_on_unload=Mock())
+        inspection = SimpleNamespace(address="AA:BB:CC:DD:EE:FF", connection_lock=asyncio.Lock())
+        return coordinator_module.TalentoStatusCoordinator(SimpleNamespace(), entry, inspection)
+
+    async def test_confirmed_command_records_readback_attempts(self):
+        coordinator = self.make_coordinator()
+        read = AsyncMock(return_value={"raw_hex": "02", "mode": "FIX_ON", "relay": True, "readback_attempts": 3})
+        with patch.object(coordinator_module, "async_read_channel_status", read):
+            await coordinator.async_execute_command("FIX_ON")
+        self.assertEqual(coordinator.last_command["outcome"], "confirmed")
+        self.assertEqual(coordinator.last_command["readback_attempts"], 3)
+        self.assertNotIn("readback_attempts", coordinator.data)
+        self.assertTrue(coordinator.data["relay"])
+
+    async def test_unconfirmed_command_reports_last_status_and_attempts(self):
+        coordinator = self.make_coordinator()
+        error = FakeStatusReadError("readback_command", "command_not_confirmed", "00")
+        error.command_may_have_applied = True
+        error.readback_attempts = 6
+        with patch.object(coordinator_module, "async_read_channel_status", AsyncMock(side_effect=error)):
+            with self.assertRaises(RuntimeError) as caught:
+                await coordinator.async_execute_command("FIX_ON")
+        self.assertIn("command_not_confirmed, last status 00, 6 readbacks", str(caught.exception))
+        self.assertEqual(coordinator.last_command["outcome"], "unconfirmed")
+        self.assertEqual(coordinator.failure["readback_attempts"], 6)

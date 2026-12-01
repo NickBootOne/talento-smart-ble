@@ -126,13 +126,20 @@ class TalentoStatusCoordinator(DataUpdateCoordinator):
             try:
                 result = await async_read_channel_status(device, command=command)
             except StatusReadError as error:
+                readback_attempts = getattr(error, "readback_attempts", None)
                 self.failure = {
                     "stage": error.stage, "reason": error.reason, "raw_hex": error.raw_hex,
                     "command_may_have_applied": error.command_may_have_applied,
+                    "readback_attempts": readback_attempts,
                 }
                 self.last_command["outcome"] = "unconfirmed" if error.command_may_have_applied else "not_sent"
+                details = error.reason
+                if error.raw_hex is not None:
+                    details += f", last status {error.raw_hex}"
+                if readback_attempts:
+                    details += f", {readback_attempts} readbacks"
                 failure = UpdateFailed(
-                    f"Command {command} was not confirmed at {error.stage} ({error.reason}). "
+                    f"Command {command} was not confirmed at {error.stage} ({details}). "
                     "The relay state is unknown; refresh status or check the C15. Switching commands are not retried automatically."
                 )
                 self.async_set_update_error(failure)
@@ -143,6 +150,7 @@ class TalentoStatusCoordinator(DataUpdateCoordinator):
                 raise
             self.failure = None
             self.last_command["outcome"] = "confirmed"
+            self.last_command["readback_attempts"] = result.pop("readback_attempts", None)
             self._measured_monotonic = monotonic()
             self.async_set_updated_data({**result, "measured_at": dt_util.utcnow().isoformat()})
             self._cancel_expiry = async_call_later(self.hass, 121, self.expire)

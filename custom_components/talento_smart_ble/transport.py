@@ -8,6 +8,7 @@ from .protocol import command_confirmed, decode_status, encode_command
 from .program import CONTENT, DIRECTION, MAX_PACKETS, MEMORY_SERVICE, PACKAGE_COUNT, decode_program
 
 _LOGGER = logging.getLogger(__name__)
+READBACK_ATTEMPTS = 6
 
 
 class StatusReadError(Exception):
@@ -112,18 +113,23 @@ async def async_read_channel_status(device, command=None):
             await client.write_gatt_char(state, command_payload, response=True)
             stage = "wait_after_command"
             await asyncio.sleep(1)
-            stage = "reselect_channel_1"
-            await client.write_gatt_char(select, b"\x01", response="write" in select.properties)
-            await asyncio.sleep(1)
-            stage = "readback_command"
-            payload = bytes(await client.read_gatt_char(state))
-            try:
-                measurement = decode_status(payload)
-            except ValueError as error:
-                raise StatusReadError(stage, str(error), payload[:16].hex()) from error
-            if not command_confirmed(command, measurement):
-                raise StatusReadError(stage, "command_not_confirmed", measurement["raw_hex"])
-            return measurement
+            # The C15 applies a command a few seconds after the write. Only read
+            # back repeatedly; the command itself is never written again.
+            for attempt in range(1, READBACK_ATTEMPTS + 1):
+                stage = "reselect_channel_1"
+                await client.write_gatt_char(select, b"\x01", response="write" in select.properties)
+                await asyncio.sleep(1)
+                stage = "readback_command"
+                payload = bytes(await client.read_gatt_char(state))
+                try:
+                    measurement = decode_status(payload)
+                except ValueError as error:
+                    raise StatusReadError(stage, str(error), payload[:16].hex()) from error
+                if command_confirmed(command, measurement):
+                    return {**measurement, "readback_attempts": attempt}
+            error = StatusReadError(stage, "command_not_confirmed", measurement["raw_hex"])
+            error.readback_attempts = READBACK_ATTEMPTS
+            raise error
     except StatusReadError as error:
         error.command_may_have_applied = command_attempted
         raise

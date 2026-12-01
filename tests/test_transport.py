@@ -67,20 +67,40 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
                     ("read", transport.CHANNEL_STATE),
                 ])
                 self.assertEqual(result["mode"], command)
+                self.assertEqual(result["readback_attempts"], 1)
                 client.disconnect.assert_awaited_once()
 
     async def test_unconfirmed_command_does_not_retry(self):
         client = make_client()
         client.write_gatt_char = AsyncMock()
-        client.read_gatt_char = AsyncMock(side_effect=[b"\x00", b"\x00"])
+        client.read_gatt_char = AsyncMock(return_value=b"\x00")
         with patch.object(transport, "establish_connection", AsyncMock(return_value=client)), patch.object(transport.asyncio, "sleep", AsyncMock()):
             with self.assertRaises(transport.StatusReadError) as caught:
                 await transport.async_read_channel_status(object(), command="FIX_ON")
         self.assertEqual(caught.exception.reason, "command_not_confirmed")
         self.assertTrue(caught.exception.command_may_have_applied)
         self.assertEqual(caught.exception.raw_hex, "00")
-        self.assertEqual(client.write_gatt_char.await_count, 3)
+        self.assertEqual(caught.exception.readback_attempts, transport.READBACK_ATTEMPTS)
+        state_writes = [call.args[1] for call in client.write_gatt_char.await_args_list if call.args[0].uuid.lower() == transport.CHANNEL_STATE]
+        self.assertEqual(state_writes, [b"\x01"])
+        self.assertEqual(client.read_gatt_char.await_count, 1 + transport.READBACK_ATTEMPTS)
+        self.assertEqual(client.write_gatt_char.await_count, 2 + transport.READBACK_ATTEMPTS)
         client.disconnect.assert_awaited_once()
+
+    async def test_delayed_device_update_is_confirmed_without_rewriting(self):
+        for command, payload, initial, final in [("FIX_ON", b"\x01", b"\x03", b"\x02"), ("FIX_OFF", b"\x02", b"\x02", b"\x03")]:
+            with self.subTest(command=command):
+                client = make_client()
+                client.write_gatt_char = AsyncMock()
+                client.read_gatt_char = AsyncMock(side_effect=[initial, initial, initial, final])
+                with patch.object(transport, "establish_connection", AsyncMock(return_value=client)), patch.object(transport.asyncio, "sleep", AsyncMock()):
+                    result = await transport.async_read_channel_status(object(), command=command)
+                self.assertEqual(result["mode"], command)
+                self.assertEqual(result["readback_attempts"], 3)
+                state_writes = [call.args[1] for call in client.write_gatt_char.await_args_list if call.args[0].uuid.lower() == transport.CHANNEL_STATE]
+                self.assertEqual(state_writes, [payload])
+                self.assertEqual(client.read_gatt_char.await_count, 4)
+                client.disconnect.assert_awaited_once()
 
     async def test_write_timeout_is_not_retried_or_claimed_successful(self):
         client = make_client()
