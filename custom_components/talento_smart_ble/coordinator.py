@@ -3,8 +3,6 @@ import logging
 from datetime import timedelta
 from time import monotonic
 
-from bleak.exc import BleakError
-
 from homeassistant.components import bluetooth
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import callback
@@ -37,9 +35,11 @@ class TalentoCoordinator(DataUpdateCoordinator):
         try:
             async with self.connection_lock:
                 result = await async_inspect_device(device)
-        except (BleakError, TimeoutError, OSError) as error:
-            self.failure_reason = type(error).__name__
-            raise UpdateFailed("GATT inspection failed. Check range and close the phone app.") from error
+        except StatusReadError as error:
+            self.failure_reason = f"{error.stage}: {error.reason}"
+            raise UpdateFailed(
+                f"GATT inspection failed at {error.stage} ({error.reason}). Check range and close the phone app."
+            ) from error
         self.failure_reason = None
         return {**result, "scanned_at": dt_util.utcnow().isoformat()}
 

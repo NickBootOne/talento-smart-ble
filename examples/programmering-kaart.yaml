@@ -21,7 +21,7 @@ content: |-
   Geen herkenbare schakelregels opgehaald.
   {% endif %}
   {% for row in device.attributes.display_rows %}
-  {% if row.period != 'Geen datumperiode opgehaald' %}
+  {% if row.has_period %}
   **{{ row.program | e | replace('|', '／') }}:** {{ row.period }}
   {% endif %}
   {% endfor %}

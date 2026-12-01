@@ -1,7 +1,13 @@
+from homeassistant.loader import async_get_integration
+
+from .const import DOMAIN
+
+
 async def async_get_config_entry_diagnostics(hass, entry):
     coordinator = entry.runtime_data
+    integration = await async_get_integration(hass, DOMAIN)
     return {
-        "version": "2026.11.10",
+        "version": str(integration.version),
         "purpose": "Channel 1 status, FIX/AUTO control and read-only program retrieval; no override or PIN handshake",
         "last_attempt": coordinator.last_attempt,
         "last_attempt_success": coordinator.last_update_success,

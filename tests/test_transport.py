@@ -197,14 +197,17 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
         client = make_client()
         client.services = None
         with patch.object(transport, "establish_connection", AsyncMock(return_value=client)):
-            with self.assertRaises(TypeError):
+            with self.assertRaises(transport.StatusReadError) as caught:
                 await transport.async_inspect_device(object())
+        self.assertEqual((caught.exception.stage, caught.exception.reason), ("read_services", "TypeError"))
+        self.assertIsInstance(caught.exception.__cause__, TypeError)
         client.disconnect.assert_awaited_once()
 
     async def test_connection_failure_is_propagated(self):
         with patch.object(transport, "establish_connection", AsyncMock(side_effect=TimeoutError)):
-            with self.assertRaises(TimeoutError):
+            with self.assertRaises(transport.StatusReadError) as caught:
                 await transport.async_inspect_device(object())
+        self.assertEqual((caught.exception.stage, caught.exception.reason), ("connect_inspection", "TimeoutError"))
 
     async def test_cancellation_disconnects_and_propagates(self):
         class CancelledServices:

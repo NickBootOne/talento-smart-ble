@@ -21,7 +21,7 @@ class TalentoProgramCoordinator(DataUpdateCoordinator):
                 self.failure = {"stage": "lookup", "reason": "not_seen_by_connectable_adapter"}
                 raise UpdateFailed("C15 unreachable for schedule retrieval.")
             try:
-                result = await async_read_program(device)
+                result = await async_read_program(device, self.hass.config.language)
             except StatusReadError as error:
                 self.failure = {"stage": error.stage, "reason": error.reason, "packets_received": getattr(error, "packets_received", 0)}
                 raise UpdateFailed(f"Schedule retrieval failed at {error.stage} ({error.reason}). Download diagnostics.") from error

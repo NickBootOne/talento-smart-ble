@@ -107,6 +107,46 @@ class ProgramDecoderTests(unittest.TestCase):
         self.assertEqual(command["time_type"], "ZONSOPKOMST")
         self.assertEqual(command["offset_raw"], -5)
 
+    def test_english_display_follows_home_assistant_language(self):
+        astro = bytearray(rule(action=8 | 32))
+        astro[4] = 3
+        pulse = bytearray(rule(action=4))
+        pulse[8:14] = bytes([0, 5, 0, 0, 10, 0])
+        packets = [header(), rule(), bytes(astro), bytes(pulse)]
+        result = program.decode_program(packets, "en-GB")
+        rows = result["display_rows"]
+        self.assertEqual(rows[0]["days"], "Mon–Fri")
+        self.assertEqual(rows[0]["time"], "08:30")
+        self.assertEqual(rows[0]["action"], "ON")
+        self.assertEqual(rows[1]["time"], "Sunset (offset +3, raw)")
+        self.assertEqual(rows[1]["action"], "OFF")
+        self.assertEqual(rows[2]["action"], "PULSE · duration 00:05:00, pause 00:10:00")
+        self.assertEqual(rows[0]["period"], "No date range retrieved")
+        self.assertFalse(rows[0]["has_period"])
+        self.assertEqual(result["overview"][0], "Werkdagen: Mon,Tue,Wed,Thu,Fri 08:30 ON channel 1")
+        self.assertEqual(result["programs"][0]["rules"][0]["action"], "AAN")
+
+    def test_dutch_display_and_language_fallback(self):
+        packets = [header(), rule()]
+        dutch = program.decode_program(packets, "nl")["display_rows"][0]
+        self.assertEqual((dutch["days"], dutch["action"], dutch["period"]), ("Ma–vr", "AAN", "Geen datumperiode opgehaald"))
+        for language in [None, "", "de"]:
+            self.assertEqual(program.decode_program(packets, language)["display_rows"][0]["days"], "Mon–Fri")
+
+    def test_day_labels_for_all_and_no_weekdays(self):
+        everything = ["zo", "ma", "di", "wo", "do", "vr", "za"]
+        self.assertEqual(program.display_days(everything, "en"), "Every day")
+        self.assertEqual(program.display_days([], "en"), "No weekdays")
+        self.assertEqual(program.display_days(["ma", "di", "za", "zo"], "en"), "Mon, Tue, Sat, Sun")
+        self.assertEqual(program.display_days(["ma", "di", "za", "zo"], "nl"), "Ma, di, za, zo")
+
+    def test_date_range_rows_are_flagged(self):
+        packet = bytearray(14)
+        packet[0:8] = bytes([4, 1, 255, 6, 1, 255, 8, 31])
+        row = program.decode_program([header(), bytes(packet), rule()], "en")["display_rows"][0]
+        self.assertTrue(row["has_period"])
+        self.assertEqual(row["period"], "01-06-* – 31-08-*")
+
 
 def client_for(values):
     characteristics = [
@@ -124,7 +164,8 @@ class ProgramTransportTests(unittest.IsolatedAsyncioTestCase):
     async def test_only_read_direction_is_written_and_exact_count_read(self):
         client = client_for([b"\x02\x00", header(), rule()])
         with patch.object(transport, "establish_connection", AsyncMock(return_value=client)), patch.object(transport.asyncio, "sleep", AsyncMock()) as wait:
-            result = await transport.async_read_program(object())
+            result = await transport.async_read_program(object(), "en")
+        self.assertEqual(result["display_rows"][0]["action"], "ON")
         client.write_gatt_char.assert_awaited_once_with(client.services[0].characteristics[0], b"\x00", response=True)
         wait.assert_awaited_once_with(0.5)
         self.assertEqual(client.read_gatt_char.await_count, 3)

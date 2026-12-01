@@ -5,7 +5,7 @@
 [![Controles](https://github.com/NickBootOne/talento-smart-ble/actions/workflows/check.yml/badge.svg?branch=main&event=push)](https://github.com/NickBootOne/talento-smart-ble/actions/workflows/check.yml)
 [![Release](https://github.com/NickBootOne/talento-smart-ble/actions/workflows/release.yml/badge.svg)](https://github.com/NickBootOne/talento-smart-ble/actions/workflows/release.yml)
 
-Home Assistant-integratie voor de Grässlin talento smart C15, via een ESPHome Bluetooth Proxy of lokale Bluetooth-adapter. Actuele versie: **2026.11.10**.
+Home Assistant-integratie voor de Grässlin talento smart C15, via een ESPHome Bluetooth Proxy of lokale Bluetooth-adapter. Actuele versie: **2026.12.1**.
 
 Het icoon in de README gebruikt een volledige openbare URL, zodat HACS het ook kan tonen. Het ontbrekende icoon in de HACS-lijst is een afzonderlijk, bekend probleem met het ophalen van lokale integratie-iconen: zie [HACS #5171](https://github.com/hacs/integration/issues/5171). De lokale iconen werken in Home Assistant; een update van deze integratie verandert de HACS-frontend niet. De beheerders melden een oplossing in de nieuwere Marketplace-frontend, afhankelijk van jouw HA-/frontendversie.
 
@@ -86,7 +86,7 @@ Automatische polling garandeert niet dat een gesloten Bluetooth-venster op de C1
 2. Open [de kant-en-klare dashboardkaart](examples/programmering-kaart.yaml) en kopieer de volledige YAML-inhoud.
 3. Open je HA-dashboard → Bewerken → Kaart toevoegen → Handmatig en plak de inhoud. Sla de kaart op.
 
-De kaart zoekt zelf de programmeringssensoren van deze integratie op via een herkenningsattribuut. Je hoeft geen entity-ID in te vullen en er is geen extra frontendplugin nodig. De kaart is een standaard Markdown-kaart; zij wordt niet automatisch aan je dashboard toegevoegd door de integratie-update.
+De kaart zoekt zelf de programmeringssensoren van deze integratie op via een herkenningsattribuut. Je hoeft geen entity-ID in te vullen en er is geen extra frontendplugin nodig. De kaart is een standaard Markdown-kaart; zij wordt niet automatisch aan je dashboard toegevoegd door de integratie-update. De tabelregels volgen de systeemtaal van Home Assistant (Nederlands bij `nl`, anders Engels). Plak na een update vanaf 2026.11.10 of eerder de kaart opnieuw en druk op **Programmering ophalen**; oudere kaarten verwachten het vorige regelformaat.
 
 Je ziet programma, compacte weekdagen, tijd, actie en kanaal in een tabel, met datumperiodes en ophaaltijd eronder. Identieke regels binnen hetzelfde programma worden alleen voor de weergave samengevoegd; de kaart vermeldt het aantal herhalingen. Ruwe pakketten, de oorspronkelijke regels en aantallen blijven in de diagnostiek behouden. Dit lost de nog onbekende oorzaak van de herhaalde pakketten niet op. De naamdecoder controleert nu uitsluitend bytes vóór het einde van een naam, zodat opvulbytes geen onterechte coderingswaarschuwing meer geven.
 
@@ -121,7 +121,7 @@ De eigen integratiediagnostiek bevat geen MAC-adres, PIN of authenticatiepayload
 
 [Vervolgstappen en open issues](https://github.com/NickBootOne/talento-smart-ble/issues) · [APK-protocolbewijs](docs/status-protocol.md) · [Releases](https://github.com/NickBootOne/talento-smart-ble/releases)
 
-Versies volgen **JAAR.MAAND.VOLGNUMMER**: 2026.11.1, 2026.11.2 enzovoort. Het laatste getal is geen dagnummer; de teller begint iedere maand op 1. Werk manifest, diagnostiek en README bij en push de overeenkomstige tag, bijvoorbeeld `v2026.11.5`. De Release-workflow controleert de versie, draait de tests en publiceert een release. HACS controleert periodiek op updates; installeren en een HA-herstart gebeuren niet vanzelf. Automatisch installeren vereist een eigen automatisering met `update.install`.
+Versies volgen **JAAR.MAAND.VOLGNUMMER**: 2026.11.1, 2026.11.2 enzovoort. Het laatste getal is geen dagnummer; de teller begint iedere maand op 1. Werk het manifest en de versieregels in de README's bij (diagnostiek leest het manifest; een test controleert de README's) en push de overeenkomstige tag, bijvoorbeeld `v2026.11.5`. De Release-workflow controleert de versie, draait de tests en publiceert een release. HACS controleert periodiek op updates; installeren en een HA-herstart gebeuren niet vanzelf. Automatisch installeren vereist een eigen automatisering met `update.install`.
 
 Geïsoleerde tests uitvoeren: `python -m unittest discover -s tests -v`. Deze controleren protocol, transacties en coordinatorgedrag met namaakafhankelijkheden. Volledige HA-runtime-tests, hassfest/HACS-validator en langdurige hardwareverificatie zijn nog niet uitgevoerd. De minimale HA-versie in hacs.json is een ontwikkeldoel, geen volledige compatibiliteitsgarantie.
 

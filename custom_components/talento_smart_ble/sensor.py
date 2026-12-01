@@ -7,9 +7,9 @@ from .entity import TalentoEntity
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([
         TalentoInspectionSensor(entry.runtime_data),
-        TalentoStatusSensor(entry.runtime_data.status, "raw_hex", "Ruwe kanaalstatus"),
-        TalentoStatusSensor(entry.runtime_data.status, "mode", "Modus"),
-        TalentoStatusSensor(entry.runtime_data.status, "relay", "Relaisstatus"),
+        TalentoStatusSensor(entry.runtime_data.status, "raw_hex"),
+        TalentoStatusSensor(entry.runtime_data.status, "mode"),
+        TalentoStatusSensor(entry.runtime_data.status, "relay"),
         TalentoProgramSensor(entry.runtime_data.program),
     ])
 
@@ -40,7 +40,7 @@ class TalentoInspectionSensor(TalentoEntity, SensorEntity):
 class TalentoStatusSensor(TalentoEntity, SensorEntity):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
-    def __init__(self, coordinator, key, name):
+    def __init__(self, coordinator, key):
         super().__init__(coordinator)
         self.key = key
         self._attr_translation_key = key

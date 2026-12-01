@@ -19,7 +19,7 @@ class StatusReadError(Exception):
         self.command_may_have_applied = False
 
 
-async def async_read_program(device):
+async def async_read_program(device, language="nl"):
     client = None
     stage = "connect_program"
     packets = []
@@ -54,7 +54,7 @@ async def async_read_program(device):
                     raise StatusReadError(stage, "expected_14_byte_program_packet")
                 packets.append(packet)
             stage = "decode_program"
-            return {**decode_program(packets), "packet_count": total}
+            return {**decode_program(packets, language), "packet_count": total}
     except StatusReadError as error:
         error.packets_received = len(packets)
         raise
@@ -142,12 +142,14 @@ async def async_read_channel_status(device, command=None):
 
 async def async_inspect_device(device):
     client = None
+    stage = "connect_inspection"
     try:
         async with asyncio.timeout(45):
             client = await establish_connection(
                 BleakClientWithServiceCache, device, "Talento smart GATT inspection",
                 max_attempts=2,
             )
+            stage = "read_services"
             services = [
                 {
                     "uuid": service.uuid.lower(),
@@ -168,6 +170,8 @@ async def async_inspect_device(device):
                 "result": "expected_uuids_found" if found else "expected_uuids_missing",
                 "services": services,
             }
+    except Exception as error:
+        raise StatusReadError(stage, type(error).__name__) from error
     finally:
         if client is not None:
             try:
