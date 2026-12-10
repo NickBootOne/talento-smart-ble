@@ -4,8 +4,9 @@
 
 [![Controles](https://github.com/NickBootOne/talento-smart-ble/actions/workflows/check.yml/badge.svg?branch=main&event=push)](https://github.com/NickBootOne/talento-smart-ble/actions/workflows/check.yml)
 [![Release](https://github.com/NickBootOne/talento-smart-ble/actions/workflows/release.yml/badge.svg)](https://github.com/NickBootOne/talento-smart-ble/actions/workflows/release.yml)
+[![Downloads](https://img.shields.io/github/downloads/NickBootOne/talento-smart-ble/total?label=downloads)](https://github.com/NickBootOne/talento-smart-ble/releases)
 
-Home Assistant-integratie voor de Grässlin talento smart C15, via een ESPHome Bluetooth Proxy of lokale Bluetooth-adapter. Actuele versie: **2026.12.2**.
+Home Assistant-integratie voor de Grässlin talento smart C15, via een ESPHome Bluetooth Proxy of lokale Bluetooth-adapter. Actuele versie: **2026.12.3**.
 
 Het icoon in de README gebruikt een volledige openbare URL, zodat HACS het ook kan tonen. Het ontbrekende icoon in de HACS-lijst is een afzonderlijk, bekend probleem met het ophalen van lokale integratie-iconen: zie [HACS #5171](https://github.com/hacs/integration/issues/5171). De lokale iconen werken in Home Assistant; een update van deze integratie verandert de HACS-frontend niet. De beheerders melden een oplossing in de nieuwere Marketplace-frontend, afhankelijk van jouw HA-/frontendversie.
 

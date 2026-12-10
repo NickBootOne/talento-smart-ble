@@ -1,4 +1,6 @@
 {
   "name": "Talento smart BLE",
-  "homeassistant": "2026.10.4"
+  "homeassistant": "2026.10.4",
+  "zip_release": true,
+  "filename": "talento_smart_ble.zip"
 }

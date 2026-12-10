@@ -18,13 +18,21 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: python -c "import json,os; version=json.load(open('custom_components/talento_smart_ble/manifest.json'))['version']; assert os.environ['TAG']=='v'+version, 'Tag and manifest version must match'"
+      - name: Build HACS release zip
+        # HACS (zip_release in hacs.json) installs this asset; GitHub counts its downloads.
+        run: |
+          filename=$(python -c "import json; print(json.load(open('hacs.json'))['filename'])")
+          cd custom_components/talento_smart_ble
+          zip -r -X "$GITHUB_WORKSPACE/$filename" . -x '*__pycache__*' '*.pyc'
+          unzip -l "$GITHUB_WORKSPACE/$filename"
+          echo "ZIP_FILE=$filename" >> "$GITHUB_ENV"
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes="release-notes/${GITHUB_REF_NAME}.md"
           if [ -f "$notes" ]; then
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$notes" --generate-notes
+            gh release create "$GITHUB_REF_NAME" "$ZIP_FILE" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$notes" --generate-notes
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+            gh release create "$GITHUB_REF_NAME" "$ZIP_FILE" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
           fi

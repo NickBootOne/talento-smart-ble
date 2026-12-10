@@ -25,6 +25,15 @@ class ReleaseConsistencyTests(unittest.TestCase):
         self.assertTrue(notes.is_file(), f"Add {notes.relative_to(ROOT)}")
         self.assertGreater(len(notes.read_text(encoding="utf-8").strip()), 0)
 
+    def test_hacs_installs_the_release_zip_the_workflow_builds(self):
+        hacs = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
+        self.assertTrue(hacs["zip_release"])
+        self.assertEqual(hacs["filename"], "talento_smart_ble.zip")
+        workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        self.assertIn("json.load(open('hacs.json'))['filename']", workflow)
+        self.assertIn("cd custom_components/talento_smart_ble", workflow)
+        self.assertEqual(workflow.count('gh release create "$GITHUB_REF_NAME" "$ZIP_FILE"'), 2)
+
 
 if __name__ == "__main__":
     unittest.main()
